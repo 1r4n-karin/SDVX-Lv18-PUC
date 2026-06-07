@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SDVX Lv18 プレイ状況チェックリスト</title>
   <style>
-    body { background-color: #121824; color: #e2e8f0; font-family: sans-serif; margin: 0; padding-top: 180px; padding-bottom: 40px; }
+    body { background-color: #121824; color: #e2e8f0; font-family: sans-serif; margin: 0; padding-top: 180px; padding-bottom: 80px; }
     .container { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
     
     /* 上部ヘッダーの固定パネル */
@@ -37,7 +37,10 @@
     .level-section.lv-18_5 { border-top-color: #f6ad55; }
     .level-section.lv-18_9 { border-top-color: #f56565; }
     
-    .level-title { font-size: 22px; font-weight: bold; margin-top: 0; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 1px solid #2d3748; color: #fff; }
+    /* レベルヘッダー内のタイトルと進捗の配置調整 */
+    .level-title-container { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 1px solid #2d3748; }
+    .level-title { font-size: 22px; font-weight: bold; margin: 0; color: #fff; }
+    .level-progress { font-size: 16px; font-weight: bold; color: #cbd5e0; background-color: #2d3748; padding: 4px 10px; border-radius: 12px; }
     
     /* 楽曲グリッド配置 */
     .music-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
@@ -46,16 +49,21 @@
     .music-card { background-color: #2d3748; border: 1px solid #4a5568; padding: 12px; border-radius: 6px; cursor: pointer; user-select: none; transition: transform 0.1s, background-color 0.2s, box-shadow 0.2s; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 50px; font-size: 13px; font-weight: 500; word-break: break-word; }
     .music-card:hover { transform: translateY(-2px); background-color: #3a4a63; border-color: #718096; }
     
-    /* 【要件①】チェック状態（クリックで背景色変更：美しいエメラルドグリーン） */
+    /* チェック状態 */
     .music-card.checked { background-color: #234e52 !important; border-color: #319795 !important; color: #e6fffa; box-shadow: inset 0 0 10px rgba(49,151,149,0.5); }
     .music-card.checked:hover { background-color: #2d6a6f !important; }
 
-    /* 【要件③】ジャンプ時のフワッと光るハイライト演出用CSS */
+    /* ジャンプ時のフワッと光るハイライト演出 */
     @keyframes pulse-highlight {
       0% { outline: 4px solid #fc8181; box-shadow: 0 0 20px #fc8181; transform: scale(1.03); }
       100% { outline: 0px solid transparent; box-shadow: 0 0 0px transparent; transform: scale(1.0); }
     }
     .jump-highlight { animation: pulse-highlight 2.5s ease-out; z-index: 10; }
+
+    /* 【新規追加】画面フッターの固定スタイル */
+    footer { position: fixed; bottom: 0; left: 0; right: 0; background-color: #1a202c; border-top: 2px solid #2d3748; padding: 12px 20px; z-index: 1000; box-shadow: 0 -4px 6px -1px rgba(0,0,0,0.5); text-align: center; }
+    .footer-content { max-width: 1000px; margin: 0 auto; display: flex; justify-content: center; align-items: center; gap: 15px; font-size: 16px; font-weight: bold; color: #fff; }
+    .total-progress-tag { color: #f6ad55; background-color: #2d3748; padding: 4px 14px; border-radius: 12px; font-size: 18px; }
   </style>
 </head>
 <body>
@@ -85,6 +93,13 @@
   <div class="container">
     <main id="list-container"></main>
   </div>
+
+  <footer>
+    <div class="footer-content">
+      <span>全楽曲チェック進捗:</span>
+      <span id="total-progress-display" class="total-progress-tag">0 / 0</span>
+    </div>
+  </footer>
 
   <script src="./app.js"></script>
 </body>

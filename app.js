@@ -63,20 +63,58 @@ function parseCSV(text) {
   return lines;
 }
 
-// 3. 【要件②】レベル（18.0〜18.9）ごとに仕分けて画面に一斉描画する関数
+// 【新規追加】各レベルヘッダーおよび全体フッターの「チェック数/総数」表示を一斉更新する関数
+function updateProgressCounts() {
+  // 全体の総数とチェック数のカウント
+  let totalSongsCount = MUSIC_MASTER.length;
+  let totalCheckedCount = 0;
+
+  // レベルごとに仕分けるためのテンポラリカウンタを用意
+  const levelCounts = {};
+  for (let l = 0; l <= 9; l++) {
+    const lvlKey = (18.0 + l / 10).toFixed(1);
+    levelCounts[lvlKey] = { total: 0, checked: 0 };
+  }
+
+  // 楽曲を1曲ずつチェックしてカウントを集計
+  MUSIC_MASTER.forEach(music => {
+    const lvlKey = music.level.toFixed(1);
+    if (levelCounts[lvlKey]) {
+      levelCounts[lvlKey].total++;
+      if (CHECKED_SONGS[music.id]) {
+        levelCounts[lvlKey].checked++;
+        totalCheckedCount++;
+      }
+    }
+  });
+
+  // 1. 各レベルヘッダーの「チェック数/総数」テキストを更新
+  for (const lvlKey in levelCounts) {
+    const badge = document.getElementById(`progress-badge-${lvlKey.replace('.', '_')}`);
+    if (badge) {
+      badge.textContent = `${levelCounts[lvlKey].checked} / ${levelCounts[lvlKey].total}`;
+    }
+  }
+
+  // 2. 画面下部固定フッターの「チェック数/総数」テキストを更新
+  const totalDisplay = document.getElementById('total-progress-display');
+  if (totalDisplay) {
+    totalDisplay.textContent = `${totalCheckedCount} / ${totalSongsCount}`;
+  }
+}
+
+// 3. レベル（18.0〜18.9）ごとに仕分けて画面に一斉描画する関数
 function renderList() {
   const container = document.getElementById('list-container');
   if (!container) return;
   container.innerHTML = '';
 
-  // 18.0〜18.9のグループを準備
   const groups = {};
   for (let l = 0; l <= 9; l++) {
     const lvlKey = (18.0 + l / 10).toFixed(1);
     groups[lvlKey] = [];
   }
 
-  // 楽曲を各レベルのグループに分配
   MUSIC_MASTER.forEach(music => {
     const lvlKey = music.level.toFixed(1);
     if (groups[lvlKey]) {
@@ -84,43 +122,47 @@ function renderList() {
     }
   });
 
-  // レベルごとにセクションを生成して描画
   for (const lvlKey in groups) {
     const songs = groups[lvlKey];
     if (songs.length === 0) continue;
 
-    // 曲名順でソート（見つけやすくするため）
     songs.sort((a, b) => a.title.localeCompare(b.title, 'ja'));
 
-    // セクションの外枠
     const section = document.createElement('section');
-    // クラス名用にドットをアンダーバーに変換（例: lv-18_4）
     const classLvl = lvlKey.replace('.', '_');
     section.className = `level-section lv-${classLvl}`;
 
-    // タイトル
+    // 【要件①改善】タイトルと進捗バッジを入れるコンテナ構造に変更
+    const titleContainer = document.createElement('div');
+    titleContainer.className = 'level-title-container';
+
     const title = document.createElement('h2');
     title.className = 'level-title';
-    title.textContent = `LEVEL ${lvlKey} (${songs.length}曲)`;
-    section.appendChild(title);
+    title.textContent = `LEVEL ${lvlKey}`;
 
-    // グリッドコンテナ
+    // 「チェック数/総数」を表示するバッジ（後からプログラムで書き換えられるようIDを付与）
+    const progressBadge = document.createElement('span');
+    progressBadge.className = 'level-progress';
+    progressBadge.id = `progress-badge-${classLvl}`;
+    progressBadge.textContent = `0 / ${songs.length}`;
+
+    titleContainer.appendChild(title);
+    titleContainer.appendChild(progressBadge);
+    section.appendChild(titleContainer);
+
     const grid = document.createElement('div');
     grid.className = 'music-grid';
 
-    // 楽曲カードの生成
     songs.forEach(music => {
       const card = document.createElement('div');
       card.className = 'music-card';
-      card.id = `card-${music.id}`; // スクロール用の目印
+      card.id = `card-${music.id}`;
       card.textContent = music.title;
 
-      // 【要件①】記憶されているチェック状態（背景色）を復元
       if (CHECKED_SONGS[music.id]) {
         card.classList.add('checked');
       }
 
-      // 【要件①】クリック時のトグル処理（背景色変更＆保存）
       card.addEventListener('click', () => {
         if (card.classList.contains('checked')) {
           card.classList.remove('checked');
@@ -129,7 +171,8 @@ function renderList() {
           card.classList.add('checked');
           CHECKED_SONGS[music.id] = true;
         }
-        saveCheckedState(); // ブラウザに記憶
+        saveCheckedState();
+        updateProgressCounts(); // クイッククリックされたら表示数値を即時リアルタイム更新
       });
 
       grid.appendChild(card);
@@ -138,9 +181,12 @@ function renderList() {
     section.appendChild(grid);
     container.appendChild(section);
   }
+
+  // リスト生成の最後に全体の件数カウンタ表示を合わせる
+  updateProgressCounts();
 }
 
-// 4. 【要件③】検索文字に合わせてジャンプ用ドロップダウンの選択肢を絞り込む関数
+// 4. 検索文字に合わせてジャンプ用ドロップダウンの選択肢を絞り込む関数
 function updateJumpSelectOptions() {
   const jumpSelect = document.getElementById('jump-select');
   const searchInput = document.getElementById('search-input');
@@ -148,7 +194,6 @@ function updateJumpSelectOptions() {
 
   jumpSelect.innerHTML = '';
 
-  // デフォルト項目
   const defaultOpt = document.createElement('option');
   defaultOpt.value = "";
   defaultOpt.textContent = MUSIC_MASTER.length > 0 ? "-- 楽曲を選択してジャンプ --" : "-- マスタ未読込 --";
@@ -159,7 +204,6 @@ function updateJumpSelectOptions() {
   const rawKeyword = searchInput ? searchInput.value.trim() : "";
   const keyword = normalizeString(rawKeyword);
 
-  // 前作と同様、iやvの一文字の場合は完全一致優先、それ以外は部分一致
   const filteredSongs = MUSIC_MASTER.filter(music => {
     const normalizedTitle = normalizeString(music.title);
     if (keyword === "i" || keyword === "v") {
@@ -169,7 +213,6 @@ function updateJumpSelectOptions() {
     }
   });
 
-  // レベル→曲名順に並び替えてドロップダウンにセット
   filteredSongs.sort((a, b) => a.level - b.level || a.title.localeCompare(b.title, 'ja'));
 
   filteredSongs.forEach(music => {
@@ -180,18 +223,14 @@ function updateJumpSelectOptions() {
   });
 }
 
-// 5. 【要件③】選ばれた楽曲カードまでスクロールし、ハイライトする処理
+// 5. 選ばれた楽曲カードまでスクロールし、ハイライトする処理
 function jumpToMusicCard(musicId) {
   if (!musicId) return;
 
   const targetCard = document.getElementById(`card-${musicId}`);
   if (targetCard) {
-    // 画面中央付近にスムーズスクロールさせる
     targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-    // アニメーション用クラスを一旦リセットして再付与
     targetCard.classList.remove('jump-highlight');
-    // ほんの少しディレイを設けることで、スクロール中に確実にアニメーションが発火するようにします
     setTimeout(() => {
       targetCard.classList.add('jump-highlight');
     }, 100);
@@ -234,7 +273,6 @@ function loadMasterCSVFromDirectory() {
       if (parsedMaster.length > 0) {
         MUSIC_MASTER = parsedMaster;
         
-        // 画面構築とドロップダウン設定
         renderList();
         updateJumpSelectOptions();
         
@@ -254,7 +292,7 @@ function loadMasterCSVFromDirectory() {
     });
 }
 
-// 7. 【要件④】CSVエクスポート機能（チェック済みのIDリストを出力）
+// 7. CSVエクスポート機能
 function exportToCSV() {
   let csvContent = "musicId,checked\n";
   for (const musicId in CHECKED_SONGS) {
@@ -273,7 +311,7 @@ function exportToCSV() {
   document.body.removeChild(link);
 }
 
-// 8. 【要件④】CSVインポート機能（ファイルのID情報を元に背景色を復元）
+// 8. CSVインポート機能
 function handleCSVImport(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -297,9 +335,9 @@ function handleCSVImport(event) {
     }
 
     CHECKED_SONGS = newChecked;
-    saveCheckedState(); // ローカルストレージを上書き
-    renderList(); // リストの背景色を再描画
-    event.target.value = ''; // ファイル選択をリセット
+    saveCheckedState();
+    renderList(); // 背景色の復元と同時に、新機能の数値集計も自動で走ります
+    event.target.value = '';
     alert("チェック状況のインポートが完了しました！");
   };
   reader.readAsText(file);
@@ -312,20 +350,15 @@ window.addEventListener('DOMContentLoaded', () => {
   const exportBtn = document.getElementById('export-btn');
   const importInput = document.getElementById('import-input');
 
-  // ストレージから前回状態の復元
   loadCheckedState();
-
-  // マスタ自動読み込み
   loadMasterCSVFromDirectory();
 
-  // 検索窓に文字が入力されるたびにドロップダウンを同期
   if (searchInput) {
     searchInput.addEventListener('input', () => {
       updateJumpSelectOptions();
     });
   }
 
-  // ドロップダウンが選択されたら対象へジャンプ
   if (jumpSelect) {
     jumpSelect.addEventListener('change', (e) => {
       const musicId = e.target.value;
@@ -333,7 +366,6 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // CSV連携の紐付け
   if (exportBtn) exportBtn.addEventListener('click', exportToCSV);
   if (importInput) importInput.addEventListener('change', handleCSVImport);
 });
