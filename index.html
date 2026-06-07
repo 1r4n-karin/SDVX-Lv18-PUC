@@ -60,10 +60,14 @@
     }
     .jump-highlight { animation: pulse-highlight 2.5s ease-out; z-index: 10; }
 
-    /* 【新規追加】画面フッターの固定スタイル */
+    /* 画面フッターの固定スタイル */
     footer { position: fixed; bottom: 0; left: 0; right: 0; background-color: #1a202c; border-top: 2px solid #2d3748; padding: 12px 20px; z-index: 1000; box-shadow: 0 -4px 6px -1px rgba(0,0,0,0.5); text-align: center; }
-    .footer-content { max-width: 1000px; margin: 0 auto; display: flex; justify-content: center; align-items: center; gap: 15px; font-size: 16px; font-weight: bold; color: #fff; }
+    .footer-content { max-width: 1000px; margin: 0 auto; display: flex; justify-content: center; align-items: center; gap: 30px; font-size: 16px; font-weight: bold; color: #fff; flex-wrap: wrap; }
     .total-progress-tag { color: #f6ad55; background-color: #2d3748; padding: 4px 14px; border-radius: 12px; font-size: 18px; }
+    
+    /* 【新規追加】フッター内チェックボックス用スタイル */
+    .sort-checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 15px; color: #cbd5e0; user-select: none; }
+    .sort-checkbox-label input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; margin: 0; }
   </style>
 </head>
 <body>
@@ -96,8 +100,15 @@
 
   <footer>
     <div class="footer-content">
-      <span>全楽曲チェック進捗:</span>
-      <span id="total-progress-display" class="total-progress-tag">0 / 0</span>
+      <div>
+        <span>全楽曲チェック進捗:</span>
+        <span id="total-progress-display" class="total-progress-tag">0 / 0</span>
+      </div>
+      
+      <label class="sort-checkbox-label">
+        <input type="checkbox" id="sort-checkbox">
+        未マークの楽曲を上に集めてソート
+      </label>
     </div>
   </footer>
 

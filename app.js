@@ -63,20 +63,17 @@ function parseCSV(text) {
   return lines;
 }
 
-// 【新規追加】各レベルヘッダーおよび全体フッターの「チェック数/総数」表示を一斉更新する関数
+// 各レベルヘッダーおよび全体フッターの「チェック数/総数」表示を一斉更新する関数
 function updateProgressCounts() {
-  // 全体の総数とチェック数のカウント
   let totalSongsCount = MUSIC_MASTER.length;
   let totalCheckedCount = 0;
 
-  // レベルごとに仕分けるためのテンポラリカウンタを用意
   const levelCounts = {};
   for (let l = 0; l <= 9; l++) {
     const lvlKey = (18.0 + l / 10).toFixed(1);
     levelCounts[lvlKey] = { total: 0, checked: 0 };
   }
 
-  // 楽曲を1曲ずつチェックしてカウントを集計
   MUSIC_MASTER.forEach(music => {
     const lvlKey = music.level.toFixed(1);
     if (levelCounts[lvlKey]) {
@@ -88,7 +85,6 @@ function updateProgressCounts() {
     }
   });
 
-  // 1. 各レベルヘッダーの「チェック数/総数」テキストを更新
   for (const lvlKey in levelCounts) {
     const badge = document.getElementById(`progress-badge-${lvlKey.replace('.', '_')}`);
     if (badge) {
@@ -96,18 +92,21 @@ function updateProgressCounts() {
     }
   }
 
-  // 2. 画面下部固定フッターの「チェック数/総数」テキストを更新
   const totalDisplay = document.getElementById('total-progress-display');
   if (totalDisplay) {
     totalDisplay.textContent = `${totalCheckedCount} / ${totalSongsCount}`;
   }
 }
 
-// 3. レベル（18.0〜18.9）ごとに仕分けて画面に一斉描画する関数
+// 3. レベル（18.0〜18.9）ごとに仕分けて画面に一斉描画する関数（動的ソート対応版）
 function renderList() {
   const container = document.getElementById('list-container');
+  const sortCheckbox = document.getElementById('sort-checkbox');
   if (!container) return;
   container.innerHTML = '';
+
+  // ソート用チェックボックスの状態を取得
+  const shouldSortByMark = sortCheckbox ? sortCheckbox.checked : false;
 
   const groups = {};
   for (let l = 0; l <= 9; l++) {
@@ -126,13 +125,26 @@ function renderList() {
     const songs = groups[lvlKey];
     if (songs.length === 0) continue;
 
-    songs.sort((a, b) => a.title.localeCompare(b.title, 'ja'));
+    // 【新規改善】チェックボックスの状態に応じて並び順を分岐
+    if (shouldSortByMark) {
+      // ONの時：未マーク(false)が上、マーク済(true)が下。同じ状態同士なら曲名順
+      songs.sort((a, b) => {
+        const aChecked = !!CHECKED_SONGS[a.id];
+        const bChecked = !!CHECKED_SONGS[b.id];
+        if (aChecked !== bChecked) {
+          return aChecked ? 1 : -1; // false(-1)を優先して上にする
+        }
+        return a.title.localeCompare(b.title, 'ja'); // 同じなら五十音順
+      });
+    } else {
+      // OFFの時：従来通りの純粋な曲名順
+      songs.sort((a, b) => a.title.localeCompare(b.title, 'ja'));
+    }
 
     const section = document.createElement('section');
     const classLvl = lvlKey.replace('.', '_');
     section.className = `level-section lv-${classLvl}`;
 
-    // 【要件①改善】タイトルと進捗バッジを入れるコンテナ構造に変更
     const titleContainer = document.createElement('div');
     titleContainer.className = 'level-title-container';
 
@@ -140,7 +152,6 @@ function renderList() {
     title.className = 'level-title';
     title.textContent = `LEVEL ${lvlKey}`;
 
-    // 「チェック数/総数」を表示するバッジ（後からプログラムで書き換えられるようIDを付与）
     const progressBadge = document.createElement('span');
     progressBadge.className = 'level-progress';
     progressBadge.id = `progress-badge-${classLvl}`;
@@ -172,7 +183,12 @@ function renderList() {
           CHECKED_SONGS[music.id] = true;
         }
         saveCheckedState();
-        updateProgressCounts(); // クイッククリックされたら表示数値を即時リアルタイム更新
+        updateProgressCounts();
+        
+        // 【重要】マークソートがONの時は、クリックした瞬間にも位置が入れ替わるようにリストを再配置
+        if (shouldSortByMark) {
+          renderList();
+        }
       });
 
       grid.appendChild(card);
@@ -182,7 +198,6 @@ function renderList() {
     container.appendChild(section);
   }
 
-  // リスト生成の最後に全体の件数カウンタ表示を合わせる
   updateProgressCounts();
 }
 
@@ -336,7 +351,7 @@ function handleCSVImport(event) {
 
     CHECKED_SONGS = newChecked;
     saveCheckedState();
-    renderList(); // 背景色の復元と同時に、新機能の数値集計も自動で走ります
+    renderList();
     event.target.value = '';
     alert("チェック状況のインポートが完了しました！");
   };
@@ -349,6 +364,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const jumpSelect = document.getElementById('jump-select');
   const exportBtn = document.getElementById('export-btn');
   const importInput = document.getElementById('import-input');
+  const sortCheckbox = document.getElementById('sort-checkbox'); // 【新規取得】
 
   loadCheckedState();
   loadMasterCSVFromDirectory();
@@ -363,6 +379,13 @@ window.addEventListener('DOMContentLoaded', () => {
     jumpSelect.addEventListener('change', (e) => {
       const musicId = e.target.value;
       jumpToMusicCard(musicId);
+    });
+  }
+
+  // 【新規追加】フッターのチェックボックスが切り替わったら、即座に画面ソートを再反映するイベント
+  if (sortCheckbox) {
+    sortCheckbox.addEventListener('change', () => {
+      renderList();
     });
   }
 
