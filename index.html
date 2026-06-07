@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDVX Lv18 プレイ状況チェックリスト</title>
+  <style>
+    body { background-color: #121824; color: #e2e8f0; font-family: sans-serif; margin: 0; padding-top: 180px; padding-bottom: 40px; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+    
+    /* 上部ヘッダーの固定パネル */
+    header { position: fixed; top: 0; left: 0; right: 0; background-color: #1a202c; border-bottom: 2px solid #2d3748; padding: 15px 20px; z-index: 1000; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.5); }
+    .header-content { max-width: 1000px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between; }
+    h1 { margin: 0; font-size: 20px; color: #fff; }
+    
+    /* 検索・管理コントロール周り */
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .search-box { display: flex; gap: 5px; min-width: 300px; }
+    input[type="text"], select { background-color: #2d3748; color: white; border: 1px solid #4a5568; padding: 8px 12px; border-radius: 4px; box-sizing: border-box; }
+    input[type="text"] { width: 180px; }
+    select { width: 220px; }
+    
+    button { padding: 8px 14px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; transition: background-color 0.2s; }
+    .btn-save { background-color: #3182ce; color: white; }
+    .btn-save:hover { background-color: #2b6cb0; }
+    .btn-csv { background-color: #4a5568; color: white; }
+    .btn-csv:hover { background-color: #718096; }
+    .file-label { background-color: #4a5568; color: white; padding: 8px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 13px; }
+    .file-label:hover { background-color: #718096; }
+    input[type="file"] { display: none; }
+    
+    .status-text { font-size: 13px; color: #a0aec0; margin: 5px 0 0 0; width: 100%; }
+
+    /* レベルセクション（18.0〜18.9の各ブロック） */
+    .level-section { background-color: #1a202c; padding: 20px; border-radius: 8px; margin-bottom: 25px; border-top: 4px solid #4a5568; }
+    .level-section.lv-18_0 { border-top-color: #4fd1c5; }
+    .level-section.lv-18_5 { border-top-color: #f6ad55; }
+    .level-section.lv-18_9 { border-top-color: #f56565; }
+    
+    .level-title { font-size: 22px; font-weight: bold; margin-top: 0; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 1px solid #2d3748; color: #fff; }
+    
+    /* 楽曲グリッド配置 */
+    .music-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    
+    /* 楽曲カード */
+    .music-card { background-color: #2d3748; border: 1px solid #4a5568; padding: 12px; border-radius: 6px; cursor: pointer; user-select: none; transition: transform 0.1s, background-color 0.2s, box-shadow 0.2s; display: flex; align-items: center; justify-content: center; text-align: center; min-height: 50px; font-size: 13px; font-weight: 500; word-break: break-word; }
+    .music-card:hover { transform: translateY(-2px); background-color: #3a4a63; border-color: #718096; }
+    
+    /* 【要件①】チェック状態（クリックで背景色変更：美しいエメラルドグリーン） */
+    .music-card.checked { background-color: #234e52 !important; border-color: #319795 !important; color: #e6fffa; box-shadow: inset 0 0 10px rgba(49,151,149,0.5); }
+    .music-card.checked:hover { background-color: #2d6a6f !important; }
+
+    /* 【要件③】ジャンプ時のフワッと光るハイライト演出用CSS */
+    @keyframes pulse-highlight {
+      0% { outline: 4px solid #fc8181; box-shadow: 0 0 20px #fc8181; transform: scale(1.03); }
+      100% { outline: 0px solid transparent; box-shadow: 0 0 0px transparent; transform: scale(1.0); }
+    }
+    .jump-highlight { animation: pulse-highlight 2.5s ease-out; z-index: 10; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-content">
+      <div>
+        <h1>SDVX Lv18 チェックリスト</h1>
+        <p id="master-status" class="status-text" style="color: #ecc94b;">マスタを全自動読込中...</p>
+      </div>
+      
+      <div class="controls">
+        <div class="search-box">
+          <input type="text" id="search-input" placeholder="曲名を入力して絞り込み...">
+          <select id="jump-select">
+            <option value="">-- 楽曲を選択してジャンプ --</option>
+          </select>
+        </div>
+        
+        <button id="export-btn" class="btn-csv" title="チェック状況をPCに保存">CSVエクスポート</button>
+        <label for="import-input" class="file-label">CSVインポート</label>
+        <input type="file" id="import-input" accept=".csv">
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <main id="list-container"></main>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
